@@ -464,12 +464,13 @@ function CountCard() {
       </View>
     );
   };
-  // A hidden row keeps its space, so nothing moves and the card keeps its height.
+  // A hidden row gives up its height, so the card is only as tall as what it shows. The counts
+  // and the other buttons keep their places across the card.
   const counts = (
     <View style={{ gap: phone ? 2 : 8, paddingHorizontal: EDGE }}>
       <View style={{ height: rowHeights.counts }}>{COUNTS.map((n) => number(n))}</View>
-      <View style={{ height: rowHeights.ands }}>{shown.ands ? COUNTS.map((n) => between(n, 2)) : null}</View>
-      <View style={{ height: rowHeights.quarters }}>{shown.quarters ? COUNTS.flatMap((n) => [between(n, 1), between(n, 3)]) : null}</View>
+      {shown.ands ? <View style={{ height: rowHeights.ands }}>{COUNTS.map((n) => between(n, 2))}</View> : null}
+      {shown.quarters ? <View style={{ height: rowHeights.quarters }}>{COUNTS.flatMap((n) => [between(n, 1), between(n, 3)])}</View> : null}
     </View>
   );
 
