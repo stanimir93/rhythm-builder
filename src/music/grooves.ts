@@ -461,12 +461,16 @@ const LATIN = { ...BASE, family: 'latin' as Family, swing: 50, time: 'ride' as T
 /** A street-dance beat: sixteenths and an electric bass. */
 const STREET = { ...BASE, family: 'street' as Family, division: 4 as Division, bassSound: 'electric' as BassSound, time: 'ride' as TimeSound };
 
+/** A jazz rhythm section as it comes: drums and bass. The guitar (or banjo) and the piano are
+ * there to turn up, but start switched off. */
+const JAZZ = { ...BASE, on: on({ guitar: false, piano: false }) };
+
 export const PRESETS: Groove[] = [
   {
-    ...BASE,
+    ...JAZZ,
     id: 'lindy',
     name: 'Lindy Hop',
-    blurb: 'Swing-era band: hi-hat time, walking bass, guitar four to the bar',
+    blurb: 'Swing-era rhythm section: hi-hat time and a walking bass',
     bpm: 150,
     swing: 64,
     progression: 'aaba32',
@@ -482,7 +486,7 @@ export const PRESETS: Groove[] = [
     },
   },
   {
-    ...BASE,
+    ...JAZZ,
     id: 'balboa',
     name: 'Balboa',
     blurb: 'Fast and smooth: light hi-hats, brushes and a light swing',
@@ -502,10 +506,10 @@ export const PRESETS: Groove[] = [
     },
   },
   {
-    ...BASE,
+    ...JAZZ,
     id: 'charleston',
     name: 'Charleston',
-    blurb: '1920s two-beat: tuba, banjo and the Charleston rhythm',
+    blurb: '1920s two-beat: tuba and the Charleston rhythm',
     bpm: 200,
     swing: 56,
     progression: 'two8',
@@ -521,10 +525,10 @@ export const PRESETS: Groove[] = [
       guitar: TWO_AND_FOUR,
       piano: [1, 0, 0, 1, 0, 0, 0, 0],
     },
-    on: on({ ride: false }),
+    on: on({ ride: false, guitar: false, piano: false }),
   },
   {
-    ...BASE,
+    ...JAZZ,
     id: 'shag',
     name: 'Collegiate Shag',
     blurb: 'Bouncy up-tempo swing with a two-beat bass for hopping steps',
@@ -543,7 +547,7 @@ export const PRESETS: Groove[] = [
     },
   },
   {
-    ...BASE,
+    ...JAZZ,
     id: 'solo',
     name: 'Solo Jazz',
     blurb: 'Driving ride-cymbal swing with snare kicks for jazz steps',
@@ -562,7 +566,7 @@ export const PRESETS: Groove[] = [
     },
   },
   {
-    ...BASE,
+    ...JAZZ,
     id: 'blues',
     name: 'Slow Blues',
     blurb: '12-bar blues in slow triplets, with a backbeat',
@@ -580,10 +584,10 @@ export const PRESETS: Groove[] = [
       guitar: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
       piano: [0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 0, 1],
     },
-    on: on({ guitar: false }),
+    on: on({ guitar: false, piano: false }),
   },
   {
-    ...BASE,
+    ...JAZZ,
     id: 'ecs',
     name: 'East Coast',
     blurb: 'Relaxed swing with a clear backbeat for 6-count patterns',
