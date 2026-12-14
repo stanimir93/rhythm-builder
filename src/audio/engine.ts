@@ -343,7 +343,7 @@ class Engine {
         // Four to the bar, one plain chord, 2 and 4 leaned on.
         if (on.guitar && p.guitar[s]) this.guitar(g, tt + nudge(5), chord, Math.min(backbeat ? 0.13 : 0.09, spb * 0.35), backbeat, lv('guitar'));
         // With a two-beat bass the pianist keeps the written rhythm (the "pah" of oom-pah).
-        if (on.piano && walking === false && p.piano[s]) this.piano(tt + nudge(6), chord, onBeat ? spb : spb * 0.6, lv('piano') * 1.4, 2);
+        if (on.piano && walking === false && p.piano[s]) this.piano(tt + nudge(6), chord, onBeat ? spb : spb * 0.6, lv('piano') * 1.33, 2);
       }
       // Over a walking bass the pianist comps: a few short chords around the beat.
       if (on.piano && walking) {
@@ -352,7 +352,7 @@ class Engine {
           const late = eighth % 2 === 1;
           // A chord on the last "and" of the bar belongs to the next bar: it is played early.
           const ahead = late && beatInBar === 3 ? bars[(barIndex + 1) % bars.length] : chord;
-          this.piano(t + (late ? andAt : 0) + nudge(8), ahead, spb * hold, lv('piano') * (late ? 1.26 : 1.4), 2);
+          this.piano(t + (late ? andAt : 0) + nudge(8), ahead, spb * hold, lv('piano') * (late ? 1.2 : 1.33), 2);
         }
       }
       if (filling && on.snare) {
