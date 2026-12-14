@@ -91,10 +91,6 @@ export default function PlayScreen() {
           thumbTintColor={c.brass}
           style={{ width: '100%', height: 32 }}
         />
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={st.small}>{`${MIN_BPM} very slow`}</Text>
-          <Text style={st.small}>{groove.family === 'jazz' ? `${MAX_BPM} fast Balboa` : `${MAX_BPM} fast`}</Text>
-        </View>
         <View style={st.transport}>
           <Pressable onPress={tap} accessibilityRole="button" style={({ pressed }) => [st.pill, pressed && { backgroundColor: c.raised }]}>
             <Text style={st.pillText}>Tap tempo</Text>
