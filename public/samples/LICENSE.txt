@@ -1,0 +1,9 @@
+The hi-hats and the bass drum (drums/hat*.mp3, drums/kick.mp3) are from Big Rusty Drums by Karoryfer Samples, released under CC0 1.0
+(public domain): github.com/sfzinstruments/karoryfer.big-rusty-drums
+
+The other samples are rendered from the FluidR3_GM soundfont by Frank Wen, released under the MIT
+licence, as converted to MP3 by the midi-js-soundfonts projects (github.com/gleitz/midi-js-soundfonts,
+github.com/paulrosen/midi-js-soundfonts).
+
+The files in count/ are made with the macOS system voice Samantha, which Apple licenses for
+personal, non-commercial use only. Replace them before the app is sold.

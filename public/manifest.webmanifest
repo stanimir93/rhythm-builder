@@ -1,0 +1,13 @@
+{
+  "name": "Rhythm Builder",
+  "short_name": "Rhythm Builder",
+  "description": "A band to practise dancing to: jazz, Latin and street rhythms with spoken counts",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#15172A",
+  "theme_color": "#15172A",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

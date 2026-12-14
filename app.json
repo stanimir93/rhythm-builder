@@ -1,0 +1,43 @@
+{
+  "expo": {
+    "name": "Rhythm Builder",
+    "slug": "rhythm-builder",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "bundler": "metro",
+      "name": "Rhythm Builder",
+      "shortName": "Rhythm Builder",
+      "themeColor": "#15172A",
+      "backgroundColor": "#15172A",
+      "description": "A band to practise dancing to: jazz, Latin and street rhythms with spoken counts"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-font"
+    ],
+    "scheme": "rhythmbuilder",
+    "backgroundColor": "#15172A",
+    "experiments": {
+      "typedRoutes": true,
+      "baseUrl": "/rhythm-builder"
+    }
+  }
+}
