@@ -290,7 +290,7 @@ class Engine {
     if (this.landing && beatInBar === 0 && !g.parts) {
       this.landing = false;
       if (on.ride || on.hat) this.hit(band.crash, t, { vol: (brush ? 0.16 : 0.26) * lv('ride'), room: 0.3 });
-      if (on.kick) this.hit(band.kick, t, { vol: 0.85 * lv('kick'), dur: 0.25, fade: 0.1 });
+      if (on.kick) this.hit(band.kick, t, { vol: 0.75 * lv('kick'), dur: 0.25, fade: 0.1 });
     }
     if (plan.cue && beatInBar === 3) this.landing = true;
 
@@ -299,7 +299,7 @@ class Engine {
     } else if (plan.cue === 'break') {
       // The whole band hits the 1 together and stops; only the count carries on.
       if (beatInBar === 0) {
-        if (on.kick) this.hit(band.kick, t, { vol: 0.85 * lv('kick'), dur: 0.25, fade: 0.1 });
+        if (on.kick) this.hit(band.kick, t, { vol: 0.75 * lv('kick'), dur: 0.25, fade: 0.1 });
         if (on.snare) snare(t, 0.4);
         if (on.ride || on.hat) this.hit(band.hatClosed, t, { vol: 0.58 * lv(on.ride ? 'ride' : 'hat'), room: 0.15 });
         if (on.bass) this.bass(g, chord[0], t, spb * 0.45, lv('bass'));
@@ -326,7 +326,7 @@ class Engine {
         }
         // With time kept on the hats, their closing on 2 and 4 is already the foot.
         if (on.hat && p.hat[s] && !(g.time === 'hat' && on.ride)) this.hit(band.hat, tt + jitter(2), { vol: vary(0.4) * lv('hat'), room: 0.15 });
-        if (on.kick && p.kick[s]) this.hit(band.kick, tt, { vol: vary(g.bass === 'two' ? 0.75 : 0.5, 0.1) * lv('kick'), dur: 0.25, fade: 0.1 });
+        if (on.kick && p.kick[s]) this.hit(band.kick, tt, { vol: vary(g.bass === 'two' ? 0.66 : 0.44, 0.1) * lv('kick'), dur: 0.25, fade: 0.1 });
         if (on.snare && p.snare[s] && !filling) snare(tt + jitter(4), onBeat ? 0.34 : 0.26);
         if (on.guitar && p.guitar[s]) this.guitar(g, tt + jitter(3), chord, Math.min(0.1, spb * 0.35), backbeat, lv('guitar'));
         if (on.piano && p.piano[s]) this.piano(tt + jitter(6), chord, onBeat ? spb : spb * 0.6, lv('piano'));
@@ -480,7 +480,7 @@ class Engine {
       case 'esnare':
         return this.hit(perc.esnare, t, { vol: vary(0.8, 0.06) * level, room: 0.3 });
       case 'kick':
-        return this.hit(band.kick, t, { vol: vary(accent || beat === 0 ? 0.85 : 0.75, 0.08) * level, dur: 0.25, fade: 0.1 });
+        return this.hit(band.kick, t, { vol: vary(accent || beat === 0 ? 0.75 : 0.66, 0.08) * level, dur: 0.25, fade: 0.1 });
       case 'snare':
         // On 2 and 4 it cracks; anywhere else it is a ghost note.
         return onBeat && (inBar === 1 || inBar === 3 || accent)
