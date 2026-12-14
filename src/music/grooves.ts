@@ -19,7 +19,9 @@ export type BassStyle = 'walk' | 'two'
   | 'popping'
   | 'disco'
   | 'krump'
-  | 'dancehall';
+  | 'dancehall'
+  | 'kizomba'
+  | 'zouk';
 export type SnareSound = 'stick' | 'brush';
 /** What the drummer keeps time on: the ride cymbal (1940s on) or the hi-hats (the swing era). */
 export type TimeSound = 'ride' | 'hat';
@@ -164,6 +166,8 @@ const BASS_LINES: Record<BassStyle, string> = {
   disco: 'jumping octaves',
   krump: 'long, heavy notes',
   dancehall: 'follows the dembow',
+  kizomba: 'low and rolling, with the kick',
+  zouk: 'long notes with a pick-up',
 };
 
 /** How loud the listener wants a part: 1 quieter, 2 as the band is balanced, 3 louder. */
@@ -688,6 +692,48 @@ export const PRESETS: Groove[] = [
   },
   {
     ...LATIN,
+    id: 'kizomba',
+    name: 'Kizomba',
+    blurb: 'Slow and smooth: a soft kick on every beat, the rim answering in 3 + 3 + 2, a shaker and a deep bass',
+    bpm: 92,
+    division: 4,
+    progression: 'latinMinor8',
+    bass: 'kizomba',
+    bassSound: 'synth',
+    parts: { ride: 'maracas', hat: 'cascara', kick: 'kick', piano: 'keys' },
+    pattern: {
+      ride: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+      hat: [0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0],
+      kick: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+      snare: REST_16,
+      guitar: REST_16,
+      piano: [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    },
+    on: on({ snare: false, guitar: false }),
+  },
+  {
+    ...LATIN,
+    id: 'zouk',
+    name: 'Zouk',
+    blurb: 'Boom, chick-chick: the kick on 1 and 3, the snare late on the "a" and the "and" after it',
+    bpm: 86,
+    division: 4,
+    progression: 'latinMinor8',
+    bass: 'zouk',
+    bassSound: 'electric',
+    parts: { ride: 'hatClosed', kick: 'kick', snare: 'esnare', piano: 'keys' },
+    pattern: {
+      ride: [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0],
+      hat: REST_16,
+      kick: [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0],
+      snare: [0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0],
+      guitar: REST_16,
+      piano: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0],
+    },
+    on: on({ hat: false, guitar: false }),
+  },
+  {
+    ...LATIN,
     id: 'chacha',
     name: 'Cha-cha-chá',
     blurb: 'Slower and even: cowbell on every beat, and the cha-cha-chá on 4-and-1',
@@ -996,6 +1042,20 @@ export const BASS_BARS: Partial<Record<BassStyle, BassNote[]>> = {
   krump: [
     { at: 0, note: 'root', hold: 1.6 },
     { at: 2.5, note: 'root', hold: 1.2 },
+  ],
+  kizomba: [
+    { at: 0, note: 'root', hold: 0.7 },
+    { at: 0.75, note: 'root', hold: 0.6 },
+    { at: 1.5, note: 'fifth', hold: 0.45 },
+    { at: 2, note: 'root', hold: 0.7 },
+    { at: 2.75, note: 'fifth', hold: 0.6 },
+    { at: 3.5, note: 'approach', hold: 0.45 },
+  ],
+  zouk: [
+    { at: 0, note: 'root', hold: 1.4 },
+    { at: 1.5, note: 'root', hold: 0.45 },
+    { at: 2, note: 'fifth', hold: 1.2 },
+    { at: 3.5, note: 'approach', hold: 0.45 },
   ],
   dancehall: [
     { at: 0, note: 'root', hold: 0.6 },

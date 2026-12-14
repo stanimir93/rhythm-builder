@@ -61,6 +61,13 @@ interface BarPlan {
   fill: FillHit[];
   /** Sixteenth-note fill, for street grooves. */
   fill16: [number, number, number][];
+  /** Where in the bar the jazz pianist comps (in eighths, 0 to 7), and how long each chord is held
+   * in beats; not the same from bar to bar, as a pianist's isn't. */
+  comp: [at: number, hold: number][];
+  /** Which way up the pianist and the guitarist play the chord in this bar. */
+  voicing: number;
+  /** The guitarist slides into the next chord from a fret below, on beat 4. */
+  slide: boolean;
   /** A fixed bass line's notes for this bar, in place of the note on each beat. */
   line?: { at: number; midi: number; hold: number }[];
   /** The bass note on each beat (MIDI; 0 is a rest) and how many beats it is held. */
@@ -118,6 +125,20 @@ function fixedLine(notes: BassNote[], chord: Chord, next: Chord) {
     n === 'root' ? root : n === 'fifth' ? fifth : n === 'octave' ? fit(root + 12) : n === 'next' ? fit(next[0]) : fit(next[0] === chord[0] ? root - 2 : next[0] - 1);
   return notes.map((n) => ({ at: n.at, midi: midi(n.note), hold: n.hold }));
 }
+
+// How a swing pianist comps: a few short chords around the beat, different every bar. Each is
+// [eighth of the bar, beats held]. Off-beat chords are short stabs; the odd one on the beat rings.
+const COMPS: [number, number][][] = [
+  [[0, 1.2], [3, 0.4]], // the Charleston rhythm
+  [[3, 0.4], [7, 0.5]],
+  [[1, 0.4], [4, 1]],
+  [[3, 0.5]],
+  [[2, 0.8], [5, 0.4]],
+  [[7, 0.6]],
+  [[1, 0.4], [3, 0.4], [6, 0.8]],
+  [[0, 1.5]],
+  [],
+];
 
 class Engine {
   private ctx: AudioContext | null = null;
@@ -243,6 +264,10 @@ class Engine {
       cue: isBreak ? 'break' : phrasing.fills && phraseEnd ? 'fill' : null,
       fill: pick(g.division === 3 ? TRIPLET_FILLS : FILLS),
       fill16: pick(SIXTEENTH_FILLS),
+      // Not the comp or the voicing of the bar before.
+      comp: pick(COMPS.filter((c) => c !== this.plan?.comp)),
+      voicing: ((this.plan?.voicing ?? 0) + 1 + Math.floor(Math.random() * 2)) % 3,
+      slide: next[0] !== chord[0] && Math.random() < 0.35,
       ...line,
     };
   }
@@ -276,7 +301,9 @@ class Engine {
     const eAt = steps === 4 ? offset(1) : andAt / 2;
     const aAt = steps === 4 ? offset(3) : (andAt + spb) / 2;
     const place = (where: Place) => (where === 'on' ? 0 : where === 'mid' ? spb / 3 : andAt);
-    const chord = chordsIn(g.progression, g.key)[barIndex];
+    const bars = chordsIn(g.progression, g.key);
+    const chord = bars[barIndex];
+    const walking = g.bass === 'walk';
     const p = g.pattern;
     const on = g.on;
     const backbeat = beatInBar % 2 === 1;
@@ -328,8 +355,25 @@ class Engine {
         if (on.hat && p.hat[s] && !(g.time === 'hat' && on.ride)) this.hit(band.hat, tt + jitter(2), { vol: vary(0.4) * lv('hat'), room: 0.15 });
         if (on.kick && p.kick[s]) this.hit(band.kick, tt, { vol: vary(g.bass === 'two' ? 0.66 : 0.44, 0.1) * lv('kick'), dur: 0.25, fade: 0.1 });
         if (on.snare && p.snare[s] && !filling) snare(tt + jitter(4), onBeat ? 0.34 : 0.26);
-        if (on.guitar && p.guitar[s]) this.guitar(g, tt + jitter(3), chord, Math.min(0.1, spb * 0.35), backbeat, lv('guitar'));
-        if (on.piano && p.piano[s]) this.piano(tt + jitter(6), chord, onBeat ? spb : spb * 0.6, lv('piano'));
+        if (on.guitar && p.guitar[s]) {
+          // Four to the bar, but not four of the same: the chord turns over halfway through the
+          // bar, 2 and 4 are leaned on, and now and then beat 4 slides up into the next chord.
+          const sliding = plan.slide && beatInBar === 3 && onBeat;
+          const from: Chord = sliding ? [bars[(barIndex + 1) % bars.length][0] - 1, bars[(barIndex + 1) % bars.length][1]] : chord;
+          this.guitar(g, tt + jitter(5), from, Math.min(backbeat ? 0.13 : 0.09, spb * 0.35), backbeat, lv('guitar'), plan.voicing + (beatInBar >= 2 ? 1 : 0));
+        }
+        // With a two-beat bass the pianist keeps the written rhythm (the "pah" of oom-pah).
+        if (on.piano && walking === false && p.piano[s]) this.piano(tt + jitter(6), chord, onBeat ? spb : spb * 0.6, lv('piano'), plan.voicing + beatInBar);
+      }
+      // Over a walking bass the pianist comps: a few chords placed around the beat, new every bar.
+      if (on.piano && walking) {
+        for (const [eighth, hold] of plan.comp) {
+          if (Math.floor(eighth / 2) !== beatInBar) continue;
+          const late = eighth % 2 === 1;
+          // A chord on the last "and" of the bar belongs to the next bar: it is played early.
+          const ahead = late && beatInBar === 3 ? bars[(barIndex + 1) % bars.length] : chord;
+          this.piano(t + (late ? andAt : 0) + jitter(8), ahead, spb * hold, lv('piano') * (late ? 0.9 : 1), plan.voicing);
+        }
       }
       if (filling && on.snare) {
         for (const [beat, where, vol] of plan.fill) if (beat === beatInBar) snare(t + place(where) + jitter(3), vol * 0.5);
@@ -403,7 +447,7 @@ class Engine {
       }
     }
     if (filling) {
-      const key = rows.find((k) => on[k] && (latin ? parts[k] === 'cascara' || parts[k] === 'cowbell' || parts[k] === 'conga' || parts[k] === 'bongo' || parts[k] === 'tambora' : parts[k] === 'snare' || parts[k] === 'esnare' || parts[k] === 'clap' || parts[k] === 'kick'));
+      const key = rows.find((k) => on[k] && (latin ? parts[k] === 'cascara' || parts[k] === 'cowbell' || parts[k] === 'conga' || parts[k] === 'bongo' || parts[k] === 'tambora' || parts[k] === 'esnare' : parts[k] === 'snare' || parts[k] === 'esnare' || parts[k] === 'clap' || parts[k] === 'kick'));
       if (key) {
         if (steps === 4) {
           for (const [beat, six, vol] of plan.fill16) {
@@ -558,28 +602,48 @@ class Engine {
     else this.pitched(this.band!.bass, midi, t, { vol: vary(accent ? 0.6 : 0.5, 0.1) * level, dur, fade: 0.08, room: 0.05 });
   }
 
-  private voicing([root, quality]: Chord) {
+  /** The chord, one of three ways up: players do not sit on one shape. Kept in the middle of the
+   * keyboard, clear of the bass and never shrill. */
+  private voicing([root, quality]: Chord, which = 0) {
     const { third, fifth, top } = chordTones(quality);
-    return [root + 12 + third, root + 12 + top, root + 24 + fifth];
+    // A ninth colours every chord but the half-diminished, where it would clash.
+    const colour = quality === 'm7b5' ? fifth : 14;
+    const shapes = [
+      [third, top, 12 + fifth],
+      [top, 12 + third, 12 + fifth],
+      [third, fifth, top, colour],
+    ];
+    return shapes[((which % 3) + 3) % 3].map((interval) => {
+      let note = root + 12 + interval;
+      while (note > 74) note -= 12;
+      while (note < 52) note += 12;
+      return note;
+    });
   }
 
-  /** The chord chop: a rhythm guitar, Freddie Green style, or a banjo. Strummed low to high. */
-  private guitar(g: Groove, t: number, chord: Chord, dur: number, accent: boolean, level: number) {
-    const [low, high] = this.voicing(chord);
+  /** The chord chop: a rhythm guitar, Freddie Green style, or a banjo. Strummed low to high, and
+   * never quite the same strum twice. */
+  private guitar(g: Groove, t: number, chord: Chord, dur: number, accent: boolean, level: number, which = 0) {
+    const [low, high] = this.voicing(chord, which).sort((a, b) => a - b);
+    const strum = 0.006 + Math.random() * 0.006;
     if (g.guitarSound === 'banjo') {
       [low, high, chord[0] + 24].forEach((m, i) =>
-        this.pitched(this.band!.banjo, m, t + i * 0.009, { vol: vary(accent ? 0.2 : 0.16) * level, dur: dur * 1.5, fade: 0.06, room: 0.15 }),
+        this.pitched(this.band!.banjo, m, t + i * strum, { vol: vary(accent ? 0.2 : 0.16) * level, dur: dur * 1.5, fade: 0.06, room: 0.15 }),
       );
     } else {
       [chord[0] + 12, low, high].forEach((m, i) =>
-        this.pitched(this.band!.guitar, m, t + i * 0.007, { vol: vary(accent ? 0.24 : 0.18) * level, dur, fade: 0.05, room: 0.15 }),
+        this.pitched(this.band!.guitar, m, t + i * strum, { vol: vary(accent ? 0.25 : 0.17, 0.25) * level, dur, fade: 0.05, room: 0.15 }),
       );
     }
   }
 
-  private piano(t: number, chord: Chord, dur: number, level: number) {
-    const v = vary(0.26, 0.3) * level;
-    this.voicing(chord).forEach((m, i) => this.pitched(this.band!.piano, m, t + i * 0.004, { vol: v, dur: Math.max(0.25, dur), fade: 0.18, room: 0.3 }));
+  private piano(t: number, chord: Chord, dur: number, level: number, which = 0) {
+    const v = vary(0.26, 0.4) * level;
+    // The top note sings a little; the hands do not land dead together.
+    const notes = this.voicing(chord, which).sort((a, b) => a - b);
+    notes.forEach((m, i) =>
+      this.pitched(this.band!.piano, m, t + i * (0.003 + Math.random() * 0.005), { vol: v * (i === notes.length - 1 ? 1.15 : 0.9), dur: Math.max(0.2, dur), fade: 0.18, room: 0.3 }),
+    );
   }
 
   private click(t: number, accent: boolean, level: number) {
