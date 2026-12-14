@@ -501,21 +501,10 @@ function SayChips() {
   const spokenQuarters = useStore((st) => st.spokenQuarters);
   const shown = useStore((st) => st.show[st.groove.family]);
   const { sayGroup, sayNothing } = useStore.getState();
-  const whole = (list: boolean[]) => list.every(Boolean);
   const any = [...spoken, ...spokenAnds, ...spokenQuarters].some(Boolean);
-  // Every count and everything shown between them: "one e and a two e and a".
-  const everything = whole(spoken) && (!shown.ands || whole(spokenAnds)) && (!shown.quarters || whole(spokenQuarters));
   // A chip is lit only when its group is exactly what is spoken in its row, so one chip at most
   // is lit for the counts, one for the "and"s and one for the "e"s and "a"s.
-  const just = (list: boolean[], indexes: number[]) => !everything && list.every((v, i) => v === indexes.includes(i));
-  const sayEverything = () => {
-    if (everything) return sayNothing();
-    useStore.setState({
-      spoken: spoken.map(() => true),
-      ...(shown.ands ? { spokenAnds: spokenAnds.map(() => true) } : {}),
-      ...(shown.quarters ? { spokenQuarters: spokenQuarters.map(() => true) } : {}),
-    });
-  };
+  const just = (list: boolean[], indexes: number[]) => list.every((v, i) => v === indexes.includes(i));
   return (
     <View style={st.say} accessibilityRole="toolbar" accessibilityLabel="Counts said aloud">
       <SayChip label="Counts" name="every count" on={just(spoken, ALL_8)} onPress={() => sayGroup('spoken')} />
@@ -527,7 +516,6 @@ function SayChips() {
           <SayChip label="e a" name="every e and a" on={just(spokenQuarters, [...E_S, ...A_S])} onPress={() => sayGroup('spokenQuarters')} />
         </>
       ) : null}
-      {shown.ands || shown.quarters ? <SayChip label="Everything" name="everything shown" on={everything} onPress={sayEverything} /> : null}
       <Pressable onPress={sayNothing} disabled={!any} hitSlop={6} accessibilityRole="button" accessibilityLabel="Say nothing" style={st.sayClear}>
         <Text style={[st.sayText, { color: any ? c.muted : c.faint }]}>Clear</Text>
       </Pressable>
