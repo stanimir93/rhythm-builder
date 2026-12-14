@@ -117,7 +117,6 @@ export default function PlayScreen() {
             </View>
           </Pressable>
         </View>
-        {loading ? <Text style={st.small}>Loading the band…</Text> : null}
         {soundError ? <Text style={st.small}>{soundError}</Text> : null}
       </View>
 
