@@ -328,7 +328,7 @@ class Engine {
       if (beatInBar === 0) {
         if (on.kick) this.hit(band.kick, t, { vol: 0.75 * lv('kick'), dur: 0.25, fade: 0.1 });
         if (on.snare) snare(t, 0.4);
-        if (on.ride || on.hat) this.hit(band.hatClosed, t, { vol: 0.58 * lv(on.ride ? 'ride' : 'hat'), room: 0.15 });
+        if (on.ride || on.hat) this.hit(band.hatClosed, t, { vol: 0.54 * lv(on.ride ? 'ride' : 'hat'), room: 0.15 });
         if (on.bass) this.bass(g, chord[0], t, spb * 0.45, lv('bass'));
         if (on.guitar) this.guitar(g, t, chord, Math.min(0.14, spb * 0.4), true, lv('guitar'));
         if (on.piano) this.piano(t, chord, 0.3, lv('piano'));
@@ -342,17 +342,17 @@ class Engine {
         if (on.ride && p.ride[s]) {
           if (g.time === 'hat') {
             // Swing-era time: the hats open on 1 and 3 and close on 2 and 4.
-            if (onBeat && !backbeat) this.hit(band.hatOpen, tt + jitter(3), { vol: vary(0.45) * lv('ride'), dur: spb * 0.9, fade: 0.06, room: 0.15 });
+            if (onBeat && !backbeat) this.hit(band.hatOpen, tt + jitter(3), { vol: vary(0.42) * lv('ride'), dur: spb * 0.9, fade: 0.06, room: 0.15 });
             // The hats and the bass drum are what a dancer steps to, so they sit well forward.
-            else if (onBeat) this.hit(band.hatClosed, tt + jitter(3), { vol: vary(0.63) * lv('ride'), rate: vary(1, 0.03), room: 0.15 });
-            else this.hit(band.hatSoft, tt + jitter(3), { vol: vary(0.4) * lv('ride'), rate: vary(1, 0.03), room: 0.15 });
+            else if (onBeat) this.hit(band.hatClosed, tt + jitter(3), { vol: vary(0.59) * lv('ride'), rate: vary(1, 0.03), room: 0.15 });
+            else this.hit(band.hatSoft, tt + jitter(3), { vol: vary(0.37) * lv('ride'), rate: vary(1, 0.03), room: 0.15 });
           } else {
             // The skip note is quieter than the beats, and 2 and 4 lean in: that's the swing ride.
             this.hit(band.ride, tt + jitter(3), { vol: vary(!onBeat ? 0.34 : backbeat ? 0.6 : 0.48) * lv('ride'), room: 0.25 });
           }
         }
         // With time kept on the hats, their closing on 2 and 4 is already the foot.
-        if (on.hat && p.hat[s] && !(g.time === 'hat' && on.ride)) this.hit(band.hat, tt + jitter(2), { vol: vary(0.4) * lv('hat'), room: 0.15 });
+        if (on.hat && p.hat[s] && !(g.time === 'hat' && on.ride)) this.hit(band.hat, tt + jitter(2), { vol: vary(0.37) * lv('hat'), room: 0.15 });
         if (on.kick && p.kick[s]) this.hit(band.kick, tt, { vol: vary(g.bass === 'two' ? 0.66 : 0.44, 0.1) * lv('kick'), dur: 0.25, fade: 0.1 });
         if (on.snare && p.snare[s] && !filling) snare(tt + jitter(4), onBeat ? 0.34 : 0.26);
         if (on.guitar && p.guitar[s]) {
@@ -533,9 +533,9 @@ class Engine {
       case 'clap':
         return this.hit(perc.clap, t, { vol: vary(0.55, 0.08) * level, room: 0.35 });
       case 'hatClosed':
-        return this.hit(step % 2 === 0 ? band.hatClosed : band.hatSoft, t, { vol: vary(onBeat ? 0.5 : step === 2 ? 0.4 : 0.29) * level, rate: vary(1, 0.03), room: 0.1 });
+        return this.hit(step % 2 === 0 ? band.hatClosed : band.hatSoft, t, { vol: vary(onBeat ? 0.47 : step === 2 ? 0.37 : 0.27) * level, rate: vary(1, 0.03), room: 0.1 });
       case 'hatOpen':
-        return this.hit(band.hatOpen, t, { vol: vary(0.38) * level, dur: spb * 0.4, fade: 0.05, room: 0.15 });
+        return this.hit(band.hatOpen, t, { vol: vary(0.35) * level, dur: spb * 0.4, fade: 0.05, room: 0.15 });
       case 'guitar':
         return this.guitar({ ...g, guitarSound: 'guitar' }, t, chord, Math.min(0.12, spb * 0.3), onBeat, level);
       case 'piano':
