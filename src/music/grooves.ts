@@ -467,7 +467,7 @@ const STREET = { ...BASE, family: 'street' as Family, division: 4 as Division, b
 
 /** A jazz rhythm section as it comes: drums and bass. The guitar (or banjo) and the piano are
  * there to turn up, but start switched off. */
-const JAZZ = { ...BASE, on: on({ guitar: false, piano: false }) };
+const JAZZ = { ...BASE, on: on({ guitar: false }) };
 
 export const PRESETS: Groove[] = [
   {

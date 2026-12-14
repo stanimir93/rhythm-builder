@@ -14,6 +14,12 @@ const LOOKAHEAD_S = 0.15;
 const TICK_MS = 25;
 
 const jitter = (ms: number) => ((Math.random() * 2 - 1) * ms) / 1000;
+/** The jazz band plays tighter together than that: a dancer wants one clear beat. */
+const nudge = (ms: number) => jitter(ms * 0.3);
+// How the jazz pianist comps over a walking bass: a rhythm that repeats, so the ear can hold on to
+// it. Each chord is [eighth of the bar, beats held]; a pattern is two bars long.
+const COMP_CHARLESTON: [number, number][][] = [[[0, 1.2], [3, 0.4]], [[0, 1.2], [3, 0.4]]];
+const COMP_RIFF: [number, number][][] = [[[0, 1.2], [3, 0.4]], [[3, 0.4], [7, 0.6]]];
 const vary = (v: number, by = 0.15) => v * (1 - by / 2 + Math.random() * by);
 const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 
@@ -62,12 +68,8 @@ interface BarPlan {
   /** Sixteenth-note fill, for street grooves. */
   fill16: [number, number, number][];
   /** Where in the bar the jazz pianist comps (in eighths, 0 to 7), and how long each chord is held
-   * in beats; not the same from bar to bar, as a pianist's isn't. */
+   * in beats. */
   comp: [at: number, hold: number][];
-  /** Which way up the pianist and the guitarist play the chord in this bar. */
-  voicing: number;
-  /** The guitarist slides into the next chord from a fret below, on beat 4. */
-  slide: boolean;
   /** A fixed bass line's notes for this bar, in place of the note on each beat. */
   line?: { at: number; midi: number; hold: number }[];
   /** The bass note on each beat (MIDI; 0 is a rest) and how many beats it is held. */
@@ -84,8 +86,8 @@ function fit(note: number) {
 }
 
 /** A bar of walking bass: the root on 1, a shape through the chord, and a step into the next chord.
- * The shape changes from bar to bar, as a bassist's does. */
-function walk(chord: Chord, next: Chord, lastShape: number) {
+ * The shapes come round every four bars: a line that moves, but one the ear can follow. */
+function walk(chord: Chord, next: Chord, barIndex: number) {
   const root = chord[0];
   const { third, fifth, top } = chordTones(chord[1]);
   const shapes = [
@@ -95,15 +97,14 @@ function walk(chord: Chord, next: Chord, lastShape: number) {
     [0, fifth, top],
     [12, top, fifth],
   ];
-  let shape = Math.floor(Math.random() * shapes.length);
-  if (shape === lastShape) shape = (shape + 1) % shapes.length;
+  const shape = [0, 3, 2, 0][barIndex % 4];
   const notes = shapes[shape].map((interval) => fit(root + interval));
   const into =
     next[0] === root
       ? [root + third, root + fifth, root + top].map(fit)
       : [next[0] - 1, next[0] - 1, next[0] + 1, next[0] + 2, fit(next[0] - 5)];
   const choices = into.filter((n) => n !== notes[2]);
-  return { bass: [...notes, pick(choices)], hold: [0.95, 0.95, 0.95, 0.95], shape };
+  return { bass: [...notes, choices[0]], hold: [0.95, 0.95, 0.95, 0.95], shape };
 }
 
 /** A bar of two-beat bass: root on 1, fifth on 3, and now and then a step up into a new chord. */
@@ -125,20 +126,6 @@ function fixedLine(notes: BassNote[], chord: Chord, next: Chord) {
     n === 'root' ? root : n === 'fifth' ? fifth : n === 'octave' ? fit(root + 12) : n === 'next' ? fit(next[0]) : fit(next[0] === chord[0] ? root - 2 : next[0] - 1);
   return notes.map((n) => ({ at: n.at, midi: midi(n.note), hold: n.hold }));
 }
-
-// How a swing pianist comps: a few short chords around the beat, different every bar. Each is
-// [eighth of the bar, beats held]. Off-beat chords are short stabs; the odd one on the beat rings.
-const COMPS: [number, number][][] = [
-  [[0, 1.2], [3, 0.4]], // the Charleston rhythm
-  [[3, 0.4], [7, 0.5]],
-  [[1, 0.4], [4, 1]],
-  [[3, 0.5]],
-  [[2, 0.8], [5, 0.4]],
-  [[7, 0.6]],
-  [[1, 0.4], [3, 0.4], [6, 0.8]],
-  [[0, 1.5]],
-  [],
-];
 
 class Engine {
   private ctx: AudioContext | null = null;
@@ -258,16 +245,14 @@ class Engine {
     const line = fixed
       ? { bass: [0, 0, 0, 0], hold: [0, 0, 0, 0], shape: -1, line: fixedLine(fixed, chord, next) }
       : g.bass === 'walk'
-        ? walk(chord, next, this.plan?.shape ?? -1)
+        ? walk(chord, next, barIndex)
         : twoBeat(chord, next);
     return {
       cue: isBreak ? 'break' : phrasing.fills && phraseEnd ? 'fill' : null,
       fill: pick(g.division === 3 ? TRIPLET_FILLS : FILLS),
       fill16: pick(SIXTEENTH_FILLS),
-      // Not the comp or the voicing of the bar before.
-      comp: pick(COMPS.filter((c) => c !== this.plan?.comp)),
-      voicing: ((this.plan?.voicing ?? 0) + 1 + Math.floor(Math.random() * 2)) % 3,
-      slide: next[0] !== chord[0] && Math.random() < 0.35,
+      // With the hi-hats keeping time, the Charleston rhythm; with the ride, a two-bar riff.
+      comp: (g.time === 'hat' ? COMP_CHARLESTON : COMP_RIFF)[barIndex % 2],
       ...line,
     };
   }
@@ -342,43 +327,38 @@ class Engine {
         if (on.ride && p.ride[s]) {
           if (g.time === 'hat') {
             // Swing-era time: the hats open on 1 and 3 and close on 2 and 4.
-            if (onBeat && !backbeat) this.hit(band.hatOpen, tt + jitter(3), { vol: vary(0.42) * lv('ride'), dur: spb * 0.9, fade: 0.06, room: 0.15 });
+            if (onBeat && !backbeat) this.hit(band.hatOpen, tt + nudge(3), { vol: vary(0.42) * lv('ride'), dur: spb * 0.9, fade: 0.06, room: 0.15 });
             // The hats and the bass drum are what a dancer steps to, so they sit well forward.
-            else if (onBeat) this.hit(band.hatClosed, tt + jitter(3), { vol: vary(0.59) * lv('ride'), rate: vary(1, 0.03), room: 0.15 });
-            else this.hit(band.hatSoft, tt + jitter(3), { vol: vary(0.37) * lv('ride'), rate: vary(1, 0.03), room: 0.15 });
+            else if (onBeat) this.hit(band.hatClosed, tt + nudge(3), { vol: vary(0.59) * lv('ride'), rate: vary(1, 0.03), room: 0.15 });
+            else this.hit(band.hatSoft, tt + nudge(3), { vol: vary(0.37) * lv('ride'), rate: vary(1, 0.03), room: 0.15 });
           } else {
             // The skip note is quieter than the beats, and 2 and 4 lean in: that's the swing ride.
-            this.hit(band.ride, tt + jitter(3), { vol: vary(!onBeat ? 0.34 : backbeat ? 0.6 : 0.48) * lv('ride'), room: 0.25 });
+            this.hit(band.ride, tt + nudge(3), { vol: vary(!onBeat ? 0.34 : backbeat ? 0.6 : 0.48) * lv('ride'), room: 0.25 });
           }
         }
         // With time kept on the hats, their closing on 2 and 4 is already the foot.
-        if (on.hat && p.hat[s] && !(g.time === 'hat' && on.ride)) this.hit(band.hat, tt + jitter(2), { vol: vary(0.37) * lv('hat'), room: 0.15 });
+        if (on.hat && p.hat[s] && !(g.time === 'hat' && on.ride)) this.hit(band.hat, tt + nudge(2), { vol: vary(0.37) * lv('hat'), room: 0.15 });
         if (on.kick && p.kick[s]) this.hit(band.kick, tt, { vol: vary(g.bass === 'two' ? 0.66 : 0.44, 0.1) * lv('kick'), dur: 0.25, fade: 0.1 });
-        if (on.snare && p.snare[s] && !filling) snare(tt + jitter(4), onBeat ? 0.34 : 0.26);
-        if (on.guitar && p.guitar[s]) {
-          // Four to the bar, but not four of the same: the chord turns over halfway through the
-          // bar, 2 and 4 are leaned on, and now and then beat 4 slides up into the next chord.
-          const sliding = plan.slide && beatInBar === 3 && onBeat;
-          const from: Chord = sliding ? [bars[(barIndex + 1) % bars.length][0] - 1, bars[(barIndex + 1) % bars.length][1]] : chord;
-          this.guitar(g, tt + jitter(5), from, Math.min(backbeat ? 0.13 : 0.09, spb * 0.35), backbeat, lv('guitar'), plan.voicing + (beatInBar >= 2 ? 1 : 0));
-        }
+        if (on.snare && p.snare[s] && !filling) snare(tt + nudge(4), onBeat ? 0.34 : 0.26);
+        // Four to the bar, one plain chord, 2 and 4 leaned on.
+        if (on.guitar && p.guitar[s]) this.guitar(g, tt + nudge(5), chord, Math.min(backbeat ? 0.13 : 0.09, spb * 0.35), backbeat, lv('guitar'));
         // With a two-beat bass the pianist keeps the written rhythm (the "pah" of oom-pah).
-        if (on.piano && walking === false && p.piano[s]) this.piano(tt + jitter(6), chord, onBeat ? spb : spb * 0.6, lv('piano'), plan.voicing + beatInBar);
+        if (on.piano && walking === false && p.piano[s]) this.piano(tt + nudge(6), chord, onBeat ? spb : spb * 0.6, lv('piano'), 2);
       }
-      // Over a walking bass the pianist comps: a few chords placed around the beat, new every bar.
+      // Over a walking bass the pianist comps: a few short chords around the beat.
       if (on.piano && walking) {
         for (const [eighth, hold] of plan.comp) {
           if (Math.floor(eighth / 2) !== beatInBar) continue;
           const late = eighth % 2 === 1;
           // A chord on the last "and" of the bar belongs to the next bar: it is played early.
           const ahead = late && beatInBar === 3 ? bars[(barIndex + 1) % bars.length] : chord;
-          this.piano(t + (late ? andAt : 0) + jitter(8), ahead, spb * hold, lv('piano') * (late ? 0.9 : 1), plan.voicing);
+          this.piano(t + (late ? andAt : 0) + nudge(8), ahead, spb * hold, lv('piano') * (late ? 0.9 : 1), 2);
         }
       }
       if (filling && on.snare) {
-        for (const [beat, where, vol] of plan.fill) if (beat === beatInBar) snare(t + place(where) + jitter(3), vol * 0.5);
+        for (const [beat, where, vol] of plan.fill) if (beat === beatInBar) snare(t + place(where) + nudge(3), vol * 0.5);
       }
-      if (on.bass && plan.bass[beatInBar]) this.bass(g, plan.bass[beatInBar], t + jitter(4), spb * plan.hold[beatInBar], lv('bass'), beatInBar === 0);
+      if (on.bass && plan.bass[beatInBar]) this.bass(g, plan.bass[beatInBar], t + nudge(4), spb * plan.hold[beatInBar], lv('bass'), beatInBar === 0);
     }
 
     if (on.click) this.click(t, beatInBar === 0, lv('click'));
